@@ -13,19 +13,34 @@ ClienteCine::ClienteCine(const std::string& servidor, unsigned short puerto)
 // ---- POR HACER -------------------------------------------------------------
 
 bool ClienteCine::enviar(const std::string& texto) {
-    // TODO: framing (anadir protocolo::FIN_LINEA). Solo envia el hilo principal.
-    return false;
+    std::string mensaje = texto + protocolo::FIN_LINEA;
+    asio::error_code error;
+    asio::write(_socket, asio::buffer(mensaje), error);
+    return !error;
 }
 
 bool ClienteCine::leerLinea(std::string& linea) {
-    // TODO: framing, como en el servidor, con _buffer (Tema 12).
-    return false;
+    asio::error_code error;
+    std::size_t n = asio::read_until(_socket,
+                                     asio::dynamic_buffer(_buffer, protocolo::MAX_LINEA),
+                                     protocolo::FIN_LINEA, error);
+    if (error) return false;
+    linea = _buffer.substr(0, n - protocolo::FIN_LINEA.size());
+    _buffer.erase(0, n);
+    return true;
 }
 
 void ClienteCine::recibir() {
-    // TODO: hilo receptor. Leer lineas hasta BYE o hasta que se cierre la conexion;
-    //       cada linea se separa con protocolo::partir y se pasa a tratarMensaje.
-    //       Si se cierra la conexion, avisar con _consola.
+    std::string linea;
+    while (leerLinea(linea)) {
+        std::vector<std::string> partes = protocolo::partir(linea);
+        if (partes.empty()) continue;
+        tratarMensaje(partes);
+        if (partes[0] == protocolo::BYE) {
+            return;
+        }
+    }
+    _consola.escribir("Se ha cerrado la conexion con el servidor");
 }
 
 // ---- YA HECHO (salvo los dos TODO de ejecutar) -----------------------------
@@ -61,7 +76,7 @@ void ClienteCine::ejecutar() {
     }
 
     // 3. Lanzar el hilo receptor y pedir la lista de sesiones.
-    // TODO: lanzar aqui el hilo receptor, que ejecuta recibir().
+    std::thread hiloReceptor(&ClienteCine::recibir, this);
     enviar(protocolo::SESSIONS);
     mostrarAyuda();
 
@@ -74,8 +89,9 @@ void ClienteCine::ejecutar() {
     }
     if (seguir) enviar(protocolo::QUIT);   // fin de la entrada (Ctrl+Z / Ctrl+D) sin "salir"
 
-    // TODO: esperar a que termine el hilo receptor (termina al recibir BYE
-    //       o al cerrarse la conexion).
+    if (hiloReceptor.joinable()) {
+        hiloReceptor.join();
+    }
 }
 
 bool ClienteCine::tratarOrden(const std::vector<std::string>& partes) {
