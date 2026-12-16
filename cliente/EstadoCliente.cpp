@@ -3,31 +3,49 @@
 #include "Protocolo.h"
 
 void EstadoCliente::guardarSesion(const std::string& sesion, const std::string& descripcion) {
-    // TODO
+    std::lock_guard<std::mutex> lk(_mutex);
+    _sesiones[sesion] = descripcion;
 }
 
 std::string EstadoCliente::cabecera(const std::string& sesion) {
-    // TODO
+    std::lock_guard<std::mutex> lk(_mutex);
+    auto it = _sesiones.find(sesion);
+    if (it != _sesiones.end()) {
+        return "Sesion " + sesion + " - " + it->second;
+    }
     return "Sesion " + sesion;
 }
 
 std::string EstadoCliente::sesionActual() {
-    // TODO
-    return "";
+    std::lock_guard<std::mutex> lk(_mutex);
+    return _sesion;
 }
 
 void EstadoCliente::ponerMapa(const std::string& sesion, const std::string& mapa) {
-    // TODO
+    std::lock_guard<std::mutex> lk(_mutex);
+    _sesion = sesion;
+    _mapa = mapa;
 }
 
 bool EstadoCliente::cambiarButacas(const std::string& sesion,
                                    const std::vector<std::string>& butacas,
                                    const std::string& simbolo) {
-    // TODO: la posicion de cada butaca en _mapa es protocolo::indiceButaca(butaca).
-    return false;
+    std::lock_guard<std::mutex> lk(_mutex);
+    if (_sesion != sesion || _mapa.empty() || simbolo.empty()) {
+        return false;
+    }
+    bool cambiado = false;
+    for (const std::string& b : butacas) {
+        int idx = protocolo::indiceButaca(b);
+        if (idx >= 0 && idx < (int)_mapa.size()) {
+            _mapa[idx] = simbolo[0];
+            cambiado = true;
+        }
+    }
+    return cambiado;
 }
 
 std::string EstadoCliente::mapa() {
-    // TODO
-    return "";
+    std::lock_guard<std::mutex> lk(_mutex);
+    return _mapa;
 }
