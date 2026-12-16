@@ -1,0 +1,8 @@
+# Carpetas de compilacion de los distintos IDE
+build/
+out/
+cmake-build-*/
+.vs/
+.idea/
+# Las reservas cambian en cada prueba: no se suben al repositorio
+bd/reservas.txt
