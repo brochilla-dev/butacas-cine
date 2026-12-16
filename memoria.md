@@ -2,17 +2,18 @@
 
 Equipo:
 
-- 
-- 
-- 
-- 
-- 
+-Marc SANCHIS ALCOVER
+-Enrique COMES RODRIGUEZ
+-Pourya SALMANNEZHAD
+-Jorge Nicolas SALAZAR ESCOBAR
+-Ignacio CATALÁ BROSETA
 
 ## 1. Registro de sesiones
 
 | Fecha | Duracion | Asistentes |
 | --- | --- | --- |
-|  |  |  |
+| 16/12/2026 | 1 hora | Quique, Nacho, Nicolás, Marc |   -Hemos añadido el código base y creado el github del equipo
+
 
 ## 2. Prueba de la carrera
 
