@@ -116,26 +116,3 @@ Resultado Cine::cancelar(const std::string& sesion, const std::vector<std::strin
     guardar();
     return Resultado{true, Motivo::Ninguno, ""};
 }
-
-std::vector<DatosSesion> Cine::sesiones() {
-    // TODO
-    return std::vector<DatosSesion>();
-}
-
-Resultado Cine::mapa(const std::string& sesion, const std::string& nombre, std::string& mapa) {
-    // TODO
-    return Resultado{false, Motivo::SinSesion, ""};
-}
-
-Resultado Cine::reservar(const std::string& sesion, const std::vector<std::string>& butacas,
-                         const std::string& nombre) {
-    // TODO: reglas fijas del enunciado (como mucho protocolo::MAX_BUTACAS) y
-    //       requisito de concurrencia 2 ("Comprobar y reservar en un solo paso").
-    return Resultado{false, Motivo::SinSesion, ""};
-}
-
-Resultado Cine::cancelar(const std::string& sesion, const std::vector<std::string>& butacas,
-                         const std::string& nombre) {
-    // TODO: solo se cancelan butacas de "nombre"; todo o nada.
-    return Resultado{false, Motivo::SinSesion, ""};
-}
