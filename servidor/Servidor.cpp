@@ -31,8 +31,36 @@ void Servidor::atender(asio::ip::tcp::socket socket) {
 
 bool Servidor::tratarPeticion(Conexion& conexion, const std::string& nombre,
                               const std::vector<std::string>& partes) {
-    // TODO: SESSIONS, MAP, RESERVE y CANCEL (tabla "Peticiones del cliente").
-    //       Los avisos TAKEN y FREED, segun el apartado "Avisos del servidor".
+    // Si la linea viene vacia, no hay comando que tratar.
+    if (partes.empty()) {
+        return true;
+    }
+
+    const std::string& comando = partes[0];
+
+    // RESERVE <sesion> <butaca1> [butaca2 ...]: reservamos en Cine y avisamos al resto con TAKEN.
+    if (comando == protocolo::RESERVE && partes.size() >= 3) {
+        std::string sesion = partes[1];
+        std::vector<std::string> butacas = protocolo::resto(partes, 2);
+
+        // Cine::reservar coge y suelta _mutex internamente antes de devolver el resultado.
+        Resultado r = _cine.reservar(sesion, butacas, nombre);
+        if (!r.correcto) {
+            return conexion.enviar(textoError(r, sesion));
+        }
+
+        // Respondemos OK al cliente que ha hecho la reserva.
+        std::string lista = protocolo::unir(butacas);
+        if (!conexion.enviar(protocolo::unir({protocolo::OK, protocolo::RESERVE, sesion, lista}))) {
+            return false;
+        }
+
+        // Difundimos TAKEN a los demas clientes ya con el mutex de Cine suelto.
+        _clientes.difundir(protocolo::unir({protocolo::TAKEN, sesion, lista}), nombre);
+        return true;
+    }
+
+    // TODO: SESSIONS, MAP y CANCEL (tabla "Peticiones del cliente").
     return false;
 }
 
