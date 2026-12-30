@@ -60,7 +60,29 @@ bool Servidor::tratarPeticion(Conexion& conexion, const std::string& nombre,
         return true;
     }
 
-    // TODO: SESSIONS, MAP y CANCEL (tabla "Peticiones del cliente").
+    // CANCEL <sesion> <butaca1> [butaca2 ...]: cancelamos en Cine y avisamos al resto con FREED.
+    if (comando == protocolo::CANCEL && partes.size() >= 3) {
+        std::string sesion = partes[1];
+        std::vector<std::string> butacas = protocolo::resto(partes, 2);
+
+        // Cine::cancelar coge y suelta _mutex internamente antes de devolver el resultado.
+        Resultado r = _cine.cancelar(sesion, butacas, nombre);
+        if (!r.correcto) {
+            return conexion.enviar(textoError(r, sesion));
+        }
+
+        // Respondemos OK al cliente que ha hecho la cancelacion.
+        std::string lista = protocolo::unir(butacas);
+        if (!conexion.enviar(protocolo::unir({protocolo::OK, protocolo::CANCEL, sesion, lista}))) {
+            return false;
+        }
+
+        // Difundimos FREED a los demas clientes ya con el mutex de Cine suelto.
+        _clientes.difundir(protocolo::unir({protocolo::FREED, sesion, lista}), nombre);
+        return true;
+    }
+
+    // TODO: SESSIONS y MAP (tabla "Peticiones del cliente").
     return false;
 }
 
