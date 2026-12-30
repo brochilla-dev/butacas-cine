@@ -28,8 +28,33 @@ Resultado Cine::mapa(const std::string& sesion, const std::string& nombre, std::
 
 Resultado Cine::reservar(const std::string& sesion, const std::vector<std::string>& butacas,
                          const std::string& nombre) {
-    // TODO: reglas fijas del enunciado (como mucho protocolo::MAX_BUTACAS) y
-    //       requisito de concurrencia 2 ("Comprobar y reservar en un solo paso").
+    // Cogemos el unico mutex de Cine (RAII) para comprobar, marcar y guardar en un solo paso.
+    std::lock_guard<std::mutex> lock(_mutex);
+
+    // Buscamos la sala de la sesion pedida; si no existe (-1), devolvemos SinSesion.
+    int indice = buscar(sesion);
+    if (indice < 0) {
+        return Resultado{false, Motivo::SinSesion, ""};
+    }
+
+    // Comprobamos que el numero de butacas este entre 1 y MAX_BUTACAS (4).
+    if (butacas.empty() || butacas.size() > protocolo::MAX_BUTACAS) {
+        return Resultado{false, Motivo::ButacaMal, ""};
+    }
+
+    // Primera pasada (todo o nada): comprobamos todas las butacas antes de ocupar ninguna.
+    for (const std::string& b : butacas) {
+        // Si la butaca esta mal escrita o fuera de A1..H10, fallamos con esa butaca.
+        if (!_salas[indice].butacaValida(b)) {
+            return Resultado{false, Motivo::ButacaMal, b};
+        }
+        // Si ya esta ocupada por alguien, fallamos con motivo Ocupada.
+        if (!_salas[indice].estaLibre(b)) {
+            return Resultado{false, Motivo::Ocupada, b};
+        }
+    }
+
+    // TODO: segunda pasada para ocupar las butacas, guardar en fichero y devolver correcto.
     return Resultado{false, Motivo::SinSesion, ""};
 }
 
