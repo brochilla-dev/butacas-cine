@@ -68,6 +68,32 @@ Resultado Cine::reservar(const std::string& sesion, const std::vector<std::strin
 
 Resultado Cine::cancelar(const std::string& sesion, const std::vector<std::string>& butacas,
                          const std::string& nombre) {
-    // TODO: solo se cancelan butacas de "nombre"; todo o nada.
+    // Cogemos el unico mutex de Cine (RAII) para validar, liberar y guardar en un solo paso.
+    std::lock_guard<std::mutex> lock(_mutex);
+
+    // Buscamos la sala de la sesion pedida; si no existe (-1), devolvemos SinSesion.
+    int indice = buscar(sesion);
+    if (indice < 0) {
+        return Resultado{false, Motivo::SinSesion, ""};
+    }
+
+    // Comprobamos que el numero de butacas este entre 1 y MAX_BUTACAS (4).
+    if (butacas.empty() || butacas.size() > protocolo::MAX_BUTACAS) {
+        return Resultado{false, Motivo::ButacaMal, ""};
+    }
+
+    // Primera pasada (todo o nada): comprobamos todas las butacas antes de liberar ninguna.
+    for (const std::string& b : butacas) {
+        // Si la butaca esta mal escrita o fuera de A1..H10, fallamos con esa butaca.
+        if (!_salas[indice].butacaValida(b)) {
+            return Resultado{false, Motivo::ButacaMal, b};
+        }
+        // Si no esta reservada a nombre de este usuario (o esta libre), fallamos con NoEsTuya.
+        if (_salas[indice].titular(b) != nombre) {
+            return Resultado{false, Motivo::NoEsTuya, b};
+        }
+    }
+
+    // TODO: segunda pasada para liberar las butacas, guardar en fichero y devolver correcto.
     return Resultado{false, Motivo::SinSesion, ""};
 }
