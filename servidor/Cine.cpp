@@ -54,8 +54,16 @@ Resultado Cine::reservar(const std::string& sesion, const std::vector<std::strin
         }
     }
 
-    // TODO: segunda pasada para ocupar las butacas, guardar en fichero y devolver correcto.
-    return Resultado{false, Motivo::SinSesion, ""};
+    // Segunda pasada: como todas las butacas son validas y estan libres, ya las ocupamos.
+    for (const std::string& b : butacas) {
+        _salas[indice].ocupar(b, nombre);
+    }
+
+    // Guardamos en fichero mientras seguimos teniendo _mutex para que no haya escrituras mezcladas.
+    guardar();
+
+    // Todo ha ido bien: devolvemos correcto = true y sin motivo de error.
+    return Resultado{true, Motivo::Ninguno, ""};
 }
 
 Resultado Cine::cancelar(const std::string& sesion, const std::vector<std::string>& butacas,
