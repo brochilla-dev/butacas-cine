@@ -92,12 +92,17 @@ bool ClienteCine::tratarOrden(const std::vector<std::string>& partes) {
     } else if (orden == ordenes::VER && argumentos.size() == 1) {
         enviado = enviar(protocolo::unir({protocolo::MAP, argumentos[0]}));
     } else if (orden == ordenes::RESERVAR || orden == ordenes::CANCELAR) {
+        // Comprobamos primero que el usuario haya elegido sesion antes de reservar o cancelar.
         std::string sesion = _estado.sesionActual();
         if (sesion.empty()) {
             _consola.escribir("Primero elige una sesion con " + ordenes::VER);
         } else if (argumentos.empty()) {
             _consola.escribir("Indica al menos una butaca, por ejemplo: " + orden + " F5");
+        } else if (argumentos.size() > protocolo::MAX_BUTACAS) {
+            // Limitamos en el cliente a MAX_BUTACAS (4) para avisar rapido sin esperar al servidor.
+            _consola.escribir("Como mucho puedes indicar " + std::to_string(protocolo::MAX_BUTACAS) + " butacas");
         } else {
+            // Traducimos la orden local ("reservar"/"cancelar") al comando del protocolo (RESERVE/CANCEL).
             std::string tipo = (orden == ordenes::RESERVAR) ? protocolo::RESERVE : protocolo::CANCEL;
             enviado = enviar(protocolo::unir({tipo, sesion, protocolo::unir(argumentos)}));
         }
