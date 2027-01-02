@@ -3,12 +3,23 @@
 #include "Protocolo.h"
 
 Cine::Cine(AlmacenFicheros& almacen) : _almacen(almacen) {
-    // TODO: crear una Sala por cada sesion de _almacen.cargarSesiones()
-    //       y ocupar las butacas de _almacen.cargarReservas().
+    for (const DatosSesion& s : _almacen.cargarSesiones()) {
+        _salas.emplace_back(s.id, s.hora, s.titulo);
+    }
+    for (const DatosReserva& r : _almacen.cargarReservas()) {
+        int pos = buscar(r.sesion);
+        if (pos != -1 && _salas[pos].butacaValida(r.butaca)) {
+            _salas[pos].ocupar(r.butaca, r.nombre);
+        }
+    }
 }
 
 int Cine::buscar(const std::string& sesion) const {
-    // TODO
+    for (int i = 0; i < (int)_salas.size(); ++i) {
+        if (_salas[i].id() == sesion) {
+            return i;
+        }
+    }
     return -1;
 }
 
@@ -17,13 +28,23 @@ void Cine::guardar() {
 }
 
 std::vector<DatosSesion> Cine::sesiones() {
-    // TODO
-    return std::vector<DatosSesion>();
+    std::lock_guard<std::mutex> lock(_mutex);
+    std::vector<DatosSesion> lista;
+    lista.reserve(_salas.size());
+    for (const Sala& sala : _salas) {
+        lista.push_back(DatosSesion{sala.id(), sala.hora(), sala.titulo()});
+    }
+    return lista;
 }
 
 Resultado Cine::mapa(const std::string& sesion, const std::string& nombre, std::string& mapa) {
-    // TODO
-    return Resultado{false, Motivo::SinSesion, ""};
+    std::lock_guard<std::mutex> lock(_mutex);
+    int pos = buscar(sesion);
+    if (pos == -1) {
+        return Resultado{false, Motivo::SinSesion, ""};
+    }
+    mapa = _salas[pos].mapaPara(nombre);
+    return Resultado{true, Motivo::Ninguno, ""};
 }
 
 Resultado Cine::reservar(const std::string& sesion, const std::vector<std::string>& butacas,
