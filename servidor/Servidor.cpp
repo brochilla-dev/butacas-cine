@@ -31,9 +31,41 @@ void Servidor::atender(asio::ip::tcp::socket socket) {
 
 bool Servidor::tratarPeticion(Conexion& conexion, const std::string& nombre,
                               const std::vector<std::string>& partes) {
-    // TODO: SESSIONS, MAP, RESERVE y CANCEL (tabla "Peticiones del cliente").
-    //       Los avisos TAKEN y FREED, segun el apartado "Avisos del servidor".
-    return false;
+    if (partes.empty()) {
+        return conexion.enviar(protocolo::unir({protocolo::ERR, protocolo::BAD_COMMAND}));
+    }
+
+    const std::string& tipo = partes[0];
+
+    if (tipo == protocolo::SESSIONS) {
+        if (partes.size() != 1) {
+            return conexion.enviar(protocolo::unir({protocolo::ERR, protocolo::BAD_COMMAND}));
+        }
+        std::vector<DatosSesion> lista = _cine.sesiones();
+        for (const DatosSesion& s : lista) {
+            std::string linea = protocolo::unir({protocolo::SESSION, s.id, s.hora, s.titulo});
+            if (!conexion.enviar(linea)) {
+                return false;
+            }
+        }
+        return conexion.enviar(protocolo::END);
+    }
+
+    if (tipo == protocolo::MAP) {
+        if (partes.size() != 2) {
+            return conexion.enviar(protocolo::unir({protocolo::ERR, protocolo::BAD_COMMAND}));
+        }
+        const std::string& sesion = partes[1];
+        std::string mapa;
+        Resultado r = _cine.mapa(sesion, nombre, mapa);
+        if (r.correcto) {
+            return conexion.enviar(protocolo::unir({protocolo::MAP, sesion, mapa}));
+        }
+        return conexion.enviar(textoError(r, sesion));
+    }
+
+    // TODO: RESERVE y CANCEL (y avisos TAKEN / FREED).
+    return conexion.enviar(protocolo::unir({protocolo::ERR, protocolo::BAD_COMMAND}));
 }
 
 // ---- YA HECHO -------------------------------------------------------------
